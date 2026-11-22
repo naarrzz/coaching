@@ -197,6 +197,12 @@ section{padding-top:84px;padding-bottom:84px}
 .fld input,.fld textarea{width:100%;background:transparent;border:0;border-bottom:1.5px solid var(--ink);padding:10px 0;font:inherit;font-size:17px;border-radius:0}
 .fld input:focus,.fld textarea:focus{outline:none;border-bottom-color:var(--accent)}
 .fld textarea{min-height:72px;resize:vertical}
+.plat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:4px}
+.plat button{background:transparent;border:1.5px solid var(--line);padding:10px 6px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}
+.plat button:hover{border-color:var(--ink)}
+.plat button.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.fld.err input,.plat.err button{border-color:var(--accent)}
+.plink{display:block;font-size:13px;color:var(--muted);margin-top:6px;min-height:18px;word-break:break-all}
 .msg{background:var(--paper-2);border-left:3px solid var(--accent);padding:16px;font-size:14.5px;white-space:pre-wrap;margin:18px 0}
 .full{width:100%}
 .full+.full{margin-top:10px}
@@ -558,20 +564,44 @@ const R = {
     le:["A routine built for your physique, music included","Clean transitions","Unlimited video review until show day"]}
 };
 const UI = {
-  fil:{tap:"Tap mo lang.", back:"← Back", done:"Tapos na", name:"Pangalan", age:"Edad", note:"May gusto ka pang i-share? (injury, schedule, show date)",
+  fil:{tap:"Tap mo lang.", back:"← Back", done:"Tapos na", name:"Pangalan", age:"Edad", note:"May gusto ka pang i-share? (injury, schedule, show date)", where:"Saan kita ime-message?", user:"Username mo", userFb:"Username o buong pangalan sa FB", link:"Profile mo: ",
        finish:"Tingnan ang resulta", res:"Ang resulta mo", fix:"Ito yung gagawin natin:", book:"Mag-book ng FREE consultation (15–20 mins). Pag tap mo ng button, naka-copy na yung message tapos magbubukas yung app. Paste mo lang.",
        ig:"Book sa Instagram", fb:"Book sa Messenger", fine:"Usually nagre-reply ako within the day. Walang pressure sa call. Sine-save ko yung sagot mo para ma-follow up kita, hindi ko siya shine-share.", copied:"Copied! Opening… ",
-       msg:["Hi Narz! Sinagutan ko yung quiz sa site mo. Gusto ko mag-book ng FREE consultation.","Pangalan","Goal","Experience","Struggle","Nasubukan","Show","Bakit ngayon","Ready mag-invest","Notes","Resulta","Category"]},
-  en: {tap:"Just tap one.", back:"← Back", done:"Done", name:"Name", age:"Age", note:"Anything else? (injuries, schedule, show date)",
+       msg:["Hi Narz! Sinagutan ko yung quiz sa site mo. Gusto ko mag-book ng FREE consultation.","Pangalan","Goal","Experience","Struggle","Nasubukan","Show","Bakit ngayon","Ready mag-invest","Notes","Resulta","Category","Profile"]},
+  en: {tap:"Just tap one.", back:"← Back", done:"Done", name:"Name", age:"Age", note:"Anything else? (injuries, schedule, show date)", where:"Where should I message you?", user:"Your username", userFb:"Username or full name on FB", link:"Your profile: ",
        finish:"See my result", res:"Your result", fix:"Here's what we'd do:", book:"Book a FREE consultation (15–20 mins). When you tap a button, the message is copied and the app opens. Then paste it.",
        ig:"Book on Instagram", fb:"Book on Messenger", fine:"I usually reply within the day. No pressure on the call. I save your answers so I can follow up, never shared.", copied:"Copied! Opening… ",
-       msg:["Hi Narz! I took the quiz on your site. I'd like to book a FREE consultation.","Name","Goal","Experience","Struggle","Tried","Show","Why now","Ready to invest","Notes","Result","Category"]}
+       msg:["Hi Narz! I took the quiz on your site. I'd like to book a FREE consultation.","Name","Goal","Experience","Struggle","Tried","Show","Why now","Ready to invest","Notes","Result","Category","Profile"]}
 };
 const A = {}; let i = 0;
 /* Leads: quiz answers go to Narz's private Google Sheet + Telegram (Apps Script, see coaching-leads). */
 const LEADS = "https://script.google.com/macros/s/AKfycbzocAx-z54ARgbjoMck6fPQAbZRSkHsYDURXYdHIWu3oI69gvx7_0BWy9RJxG2-a9AD/exec";
 const LID = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).replace(/-/g, "");
 function lead(body){ if (!LEADS) return; try { fetch(LEADS, {method:"POST", mode:"no-cors", keepalive:true, headers:{"Content-Type":"text/plain"}, body:JSON.stringify({id:LID, ...body})}); } catch(e){} }
+/* Where the visitor came from: ?src= tag on the bio link, then the in-app browser, then the referrer. */
+const SRC = (() => {
+  const q = (new URLSearchParams(location.search).get("src") || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 20);
+  if (q) sessionStorage.setItem("src", q);
+  const tag = q || sessionStorage.getItem("src") || "", ua = navigator.userAgent;
+  const app = /Instagram/i.test(ua) ? "ig" : /FBAN|FBAV|FB_IAB|FBIOS|Messenger/i.test(ua) ? "fb" : /musical_ly|Bytedance|TikTok/i.test(ua) ? "tt" : "";
+  let ref = ""; try { const h = new URL(document.referrer).hostname.replace(/^www\./, ""); if (h && h !== location.hostname) ref = h; } catch(e){}
+  return {tag, app, ref, text: [tag && "src=" + tag, app && app + " app", ref].filter(Boolean).join(" · ") || "direct"};
+})();
+/* Turns what they typed (@name, name, or a pasted profile URL) into a clean handle + profile link. */
+const PLAT = {ig:"Instagram", fb:"Facebook", tt:"TikTok"};
+if (SRC.app) A.plat = SRC.app; // opened inside the IG/FB/TikTok app: preselect it
+function profile(p, raw){
+  let u = String(raw || "").trim();
+  const m = u.match(/(?:https?:\/\/)?(?:[a-z]+\.)?(instagram\.com|tiktok\.com|facebook\.com|fb\.com)\/(profile\.php\?id=\d+|@?[\w.]+)/i);
+  if (m){ const d = m[1].toLowerCase(); p = d[0] === "i" ? "ig" : d[0] === "t" ? "tt" : "fb"; u = m[2]; }
+  u = u.replace(/^@+/, "").replace(/\/+$/, "");
+  if (!u) return {p, u:"", url:""};
+  if (/^profile\.php\?id=\d+$/.test(u)) return {p:"fb", u, url:"https://www.facebook.com/" + u};
+  const ok = {ig:/^[\w.]{1,30}$/, tt:/^[\w.]{2,24}$/, fb:/^[\w.]{5,50}$/}[p];
+  if (ok && ok.test(u)) return {p, u, url: p === "ig" ? "https://www.instagram.com/" + u : p === "tt" ? "https://www.tiktok.com/@" + u : "https://www.facebook.com/" + u};
+  if (p === "fb") return {p, u, url:"https://www.facebook.com/search/people/?q=" + encodeURIComponent(u)}; // full name, not a username
+  return {p, u, url:""};
+}
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const L = "ABCDEF";
@@ -599,6 +629,8 @@ function render(){
     body = `<p class="q-title">${qt(q,"t")}</p><p class="q-hint">${qt(q,"h")}</p>
       <label class="fld"><span>${ui().name}</span><input id="f-name" autocomplete="name" value="${esc(A.name||"")}"></label>
       <label class="fld"><span>${ui().age}</span><input id="f-age" inputmode="numeric" value="${esc(A.age||"")}"></label>
+      <div class="fld"><span>${ui().where}</span><div class="plat" id="f-plat">${Object.keys(PLAT).map(k => `<button type="button" data-p="${k}" class="${A.plat===k?"on":""}">${PLAT[k]}</button>`).join("")}</div></div>
+      <label class="fld" id="f-userbox"><span id="f-userlbl">${A.plat==="fb"?ui().userFb:ui().user}</span><input id="f-user" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="@" value="${esc(A.user||"")}"><small class="plink" id="f-link"></small></label>
       <label class="fld"><span>${ui().note}</span><textarea id="f-note">${esc(A.note||"")}</textarea></label>
       <button class="btn full" onclick="finish()">${ui().finish} <span class="arr">→</span></button>`;
   } else {
@@ -606,6 +638,17 @@ function render(){
       <div class="opts">${q.o.map((_,n)=>{ const [b,sm]=opt(q,n); return `<button class="opt${A[q.k]===n?" on":""}" onclick="pick(${n})"><span class="k">${L[n]}</span><span><b>${b}</b>${sm?`<small>${sm}</small>`:""}</span></button>`; }).join("")}</div>`;
   }
   el.innerHTML = `<div class="fade">${head()}${body}</div>`;
+  if (q.form) wireContact();
+}
+function wireContact(){
+  const show = () => { const r = profile(A.plat, $("#f-user").value); $("#f-link").textContent = r.url && A.plat ? ui().link + r.url.replace(/^https:\/\/www\./, "") : ""; };
+  $("#f-plat").querySelectorAll("button").forEach(b => b.onclick = () => {
+    A.plat = b.dataset.p; $("#f-plat").classList.remove("err");
+    $("#f-plat").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    $("#f-userlbl").textContent = A.plat === "fb" ? ui().userFb : ui().user; show();
+  });
+  $("#f-user").oninput = () => { $("#f-userbox").classList.remove("err"); show(); };
+  show();
 }
 function pick(n){
   const q = steps()[i];
@@ -614,23 +657,27 @@ function pick(n){
   document.querySelectorAll(".opt").forEach((b,m)=>b.classList.toggle("on", m===n));
   setTimeout(()=>{ i++; render(); }, 200);
 }
-function saveForm(){ if (!$("#f-name")) return; A.name=$("#f-name").value.trim(); A.age=$("#f-age").value.trim(); A.note=$("#f-note").value.trim(); }
+function saveForm(){ if (!$("#f-name")) return; A.name=$("#f-name").value.trim(); A.age=$("#f-age").value.trim(); A.note=$("#f-note").value.trim(); A.user=$("#f-user").value.trim(); }
 function back(){ saveForm(); if (i>0){ i--; render(); $("#quiz").scrollIntoView({block:"nearest"}); } }
 function finish(){
   saveForm();
   if (!A.name){ $("#f-name").focus(); $("#f-name").style.borderBottomColor="var(--accent)"; return; }
+  if (!A.plat){ $("#f-plat").classList.add("err"); $("#f-plat").scrollIntoView({block:"center"}); return; }
+  const c = profile(A.plat, A.user);
+  if (!c.u){ $("#f-userbox").classList.add("err"); $("#f-user").focus(); return; }
+  A.plat = c.p; A.user = c.u;
   i++; render(); $("#quiz").scrollIntoView({behavior:"smooth", block:"start"});
 }
 function message(){
   const m = ui().msg, r = R[resultKey()], P = track() === "posing";
   const line = (label, v) => v ? `\n${label}: ${v}` : "";
   return `${m[0]}
-${line(m[1], A.name + (A.age ? `, ${A.age}` : ""))}${line(m[2], ans("goal"))}${line(m[3], ans("exp"))}${line(m[4], ans("pain"))}${P ? line(m[11], ans("div")) + line(m[6], ans("when")) : line(m[5], ans("tried")) + line(m[7], ans("why"))}${line(m[8], ans("invest"))}${line(m[9], A.note)}
+${line(m[1], A.name + (A.age ? `, ${A.age}` : ""))}${line(m[12], A.plat ? `${PLAT[A.plat]} ${A.plat === "fb" && /\s/.test(A.user) ? A.user : "@" + A.user}` : "")}${line(m[2], ans("goal"))}${line(m[3], ans("exp"))}${line(m[4], ans("pain"))}${P ? line(m[11], ans("div")) + line(m[6], ans("when")) : line(m[5], ans("tried")) + line(m[7], ans("why"))}${line(m[8], ans("invest"))}${line(m[9], A.note)}
 ${m[10]}: ${LANG === "en" ? r.te : r.t}`;
 }
 function done(el){
   const r = R[resultKey()], en = LANG === "en";
-  lead({track: track(), lang: LANG, result: r.t, a: {name: A.name, age: A.age, note: A.note, goal: ansFil("goal"), exp: ansFil("exp"), pain: ansFil("pain"), tried: ansFil("tried"), why: ansFil("why"), div: ansFil("div"), when: ansFil("when"), invest: ansFil("invest")}});
+  lead({track: track(), lang: LANG, result: r.t, src: SRC.text, contact: {p: A.plat, u: A.user}, a: {name: A.name, age: A.age, note: A.note, goal: ansFil("goal"), exp: ansFil("exp"), pain: ansFil("pain"), tried: ansFil("tried"), why: ansFil("why"), div: ansFil("div"), when: ansFil("when"), invest: ansFil("invest")}});
   el.innerHTML = `<div class="fade"><div class="q-top"><button class="q-back" onclick="back()">${ui().back}</button><span class="q-count">${ui().done}</span></div>
     <div class="prog"><i style="width:100%"></i></div>
     <span class="label res-tag">${ui().res}, ${esc(A.name.split(" ")[0])}</span>
