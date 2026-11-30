@@ -2,9 +2,9 @@
 
 Info page and application flow for my online coaching and posing coaching.
 
-<a href="https://naarrzz.github.io/coaching/"><img src="https://img.shields.io/badge/Open%20page-D93D1A?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open the coaching page"></a>
+<a href="https://coach.narzangelo.com/"><img src="https://img.shields.io/badge/Open%20page-D93D1A?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open the coaching page"></a>
 
-**Live:** https://naarrzz.github.io/coaching/
+**Live:** https://coach.narzangelo.com/
 
 - Single `index.html`, no build step (HTML, CSS, vanilla JS).
 - 6-question tap quiz that builds an application message, copies it, and opens an Instagram DM.
