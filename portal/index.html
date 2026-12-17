@@ -231,7 +231,7 @@ h2.label{margin:34px 0 12px}
       el("h2", { class: "label", text: "Things to do" }), el("div", { class: "card" }, todo),
       el("h2", { class: "label", text: "Your sheet" }), sheetCard,
       el("h2", { class: "label", text: "Apps" }),
-      appCard("lyfta", el("a", { class: "open", href: LYFTA_FOLLOW, target: "_blank", rel: "noopener", text: "Follow Narz on Lyfta" })), appCard(nut), appCard("sheets"),
+      appCard("lyfta", el("a", { class: "open", href: LYFTA_FOLLOW, target: "_blank", rel: "noopener", text: "Follow Narz on Lyfta" })), appCard(nut), appCard(nut === "mfp" ? "bitalyze" : "mfp"), appCard("sheets"),
       el("h2", { class: "label", text: "Links" }), links);
   }
 
