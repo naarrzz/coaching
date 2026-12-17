@@ -72,6 +72,17 @@ h2.label{margin:34px 0 12px}
 .chips button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
 .danger{background:none;border:0;color:var(--accent);font-weight:600;cursor:pointer;padding:10px 0;margin-left:auto}
+.contact{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.contact a{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 10px;text-decoration:none;font-weight:600;font-size:15px}
+.contact svg{width:24px;height:24px;flex:none}
+details.card summary{cursor:pointer;font-weight:600;font-size:17px;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary::after{content:"+";color:var(--accent);font-size:22px;line-height:1}
+details.card[open] summary::after{content:"–"}
+.terms h3{font-family:var(--display);font-stretch:85%;font-weight:700;font-size:15px;margin:18px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.terms p,.terms li{font-size:15px;color:var(--ink-2)}
+.terms ul{padding-left:18px}
+.terms li{margin:4px 0}
 .preview{border:2px dashed var(--line);border-radius:22px;padding:16px;margin-top:12px}
 </style>
 </head>
@@ -124,9 +135,10 @@ h2.label{margin:34px 0 12px}
       <label class="field"><span>Name</span><input id="f-name" required placeholder="Jason"></label>
       <label class="field"><span>Google Sheet link</span><input id="f-sheet" type="url" placeholder="https://docs.google.com/spreadsheets/…"></label>
       <div class="field"><span>Food tracking app</span><div class="chips" id="f-nut"><button type="button" data-v="bitalyze">Bitalyze</button><button type="button" data-v="mfp">MyFitnessPal</button></div></div>
+      <label class="field"><span>Payment plan</span><input id="f-pay" placeholder="₱1,500 down + ₱5,000 x3 (every 6 weeks)"></label>
       <div class="field"><span>Plan</span><div class="chips" id="f-plan"><button type="button" data-v="1 month">1 month</button><button type="button" data-v="3 months">3 months</button><button type="button" data-v="6 months">6 months</button></div></div>
       <label class="field"><span>Start date</span><input id="f-start" type="date"></label>
-      <label class="field"><span>Client agreement link (optional)</span><input id="f-agree" type="url" placeholder="https://…"></label>
+      <label class="field"><span>Signed agreement link (optional, e.g. Drive PDF)</span><input id="f-agree" type="url" placeholder="https://…"></label>
       <div class="actions">
         <button class="btn" type="submit" id="f-save">Save</button>
         <button class="btn ghost hide" type="button" id="f-cancel">Cancel</button>
@@ -159,10 +171,14 @@ h2.label{margin:34px 0 12px}
   const COACH = "narzangeloalcaide@gmail.com";
   const COL = "coachClients";
   const MESSENGER = "https://m.me/naarrzz";
+  const INSTAGRAM = "https://ig.me/m/naarrzz";
   const LYFTA_FOLLOW = "https://lyfta.app/up/6l9rh"; // Narz's Lyfta profile: following him lets him add the client in Lyfta
 
   const APPLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg>';
   const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 1.8c-.3.3-.4.7-.4 1.3v17.8c0 .6.1 1 .4 1.3l.1.1L13.6 12v-.2L3.7 1.7l-.1.1zM17 15.4l-3.3-3.3v-.2l3.3-3.3.1.1 3.9 2.2c1.1.6 1.1 1.7 0 2.3l-3.9 2.2H17zm-.1.1L13.6 12 3.6 22c.4.4 1 .4 1.7.1l11.6-6.6M16.9 8.5 5.3 1.9C4.6 1.5 4 1.6 3.6 2l10 10 3.3-3.5z"/></svg>';
+
+  const MSG_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="gm" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0099FF"/><stop offset=".6" stop-color="#A033FF"/><stop offset="1" stop-color="#FF5C87"/></linearGradient></defs><path fill="url(#gm)" d="M12 2C6.4 2 2 6.1 2 11.7c0 2.9 1.2 5.5 3.2 7.2v3.1l3-1.6c1.2.3 2.5.5 3.8.5 5.6 0 10-4.1 10-9.6S17.6 2 12 2z"/><path fill="#fff" d="m6 14.6 2.9-4.7c.5-.7 1.5-.9 2.2-.4l2.3 1.7c.2.2.5.2.7 0l3.1-2.4c.4-.3 1 .2.7.6l-2.9 4.7c-.5.7-1.5.9-2.2.4l-2.3-1.7c-.2-.2-.5-.2-.7 0l-3.1 2.4c-.4.3-1-.2-.7-.6z"/></svg>';
+  const IG_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><radialGradient id="gi" cx=".3" cy="1.07" r="1.3"><stop offset="0" stop-color="#FFDD55"/><stop offset=".1" stop-color="#FFDD55"/><stop offset=".5" stop-color="#FF543E"/><stop offset="1" stop-color="#C837AB"/></radialGradient></defs><rect width="24" height="24" rx="6" fill="url(#gi)"/><rect x="5" y="5" width="14" height="14" rx="4" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="12" r="3.3" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="16.4" cy="7.6" r="1.1" fill="#fff"/></svg>';
 
   const APPS = {
     lyfta: { name: "Lyfta", icon: "icons/lyfta.png", what: "Dito yung training program mo. Log mo yung sets at weights every session.",
@@ -221,9 +237,28 @@ h2.label{margin:34px 0 12px}
        ["4", "Log ng food at weight every day sa " + APPS[nut].name + "."],
        ["5", "Every Sunday: check-in. Send progress photos at update kay Narz."]]
         .map(([n, t]) => el("li", {}, el("i", { text: n }), el("span", { text: t }))));
-    const links = el("div", { class: "card links" },
-      agree ? el("a", { href: agree, target: "_blank", rel: "noopener", text: "Client agreement" }) : null,
-      el("a", { href: MESSENGER, target: "_blank", rel: "noopener", text: "Message Narz" }));
+    const contact = el("div", { class: "contact" },
+      el("a", { href: MESSENGER, target: "_blank", rel: "noopener", html: MSG_ICON + "Messenger" }),
+      el("a", { href: INSTAGRAM, target: "_blank", rel: "noopener", html: IG_ICON + "Instagram" }));
+    const T = (h, ...items) => [el("h3", { text: h }), ...items];
+    const ul = (...li) => el("ul", {}, li.map(t => el("li", { text: t })));
+    const terms = el("div", { class: "terms" },
+      el("p", { class: "note", text: "Between Narz Angelo Alcaide (coach) and " + (c.name || "the client") + " (client)." }),
+      T("Plan", ul("Plan: " + (c.plan || "as agreed with Narz"), "Start: " + (c.start ? fmtDate(c.start) : "once the first payment is complete"),
+        "Payments: " + (c.payments || "as agreed with Narz"), "Coaching starts once the first payment is complete.")),
+      T("What's included", ul("Calories and macros setup", "Guidance on food tracking", "Weekly check-ins", "A customized training program",
+        "Technique assessments from your videos", "Habit guidance"),
+        el("p", { text: "You agree to follow the program, track food, and send check-ins on time. Results depend on your consistency." })),
+      T("Late payments", ul("Coaching pauses when a payment is 7 days late, and resumes once that payment is made.",
+        "A late-payment pause does not move the end date or lower the plan total.")),
+      T("Pausing", ul("You can pause coaching once per plan, for up to 1 month. Tell Narz before the pause starts.",
+        "The end date and the remaining payment dates move by the length of the pause.",
+        "A pause does not cancel the plan: after the pause, you finish the full plan and pay the full plan total.")),
+      T("Ending early and refunds", ul("All payments are non-refundable.",
+        "You commit to the full plan, so the full plan total stays due even if you stop coaching early.",
+        "If you stop early, the remaining payments stay due on their scheduled dates.")),
+      agree ? el("a", { class: "open", href: agree, target: "_blank", rel: "noopener", text: "View signed copy" }) : null);
+    const agreement = el("details", { class: "card" }, el("summary", { text: "Client agreement" }), terms);
     return el("div", {},
       el("p", { class: "label", text: "Client portal" }),
       el("h1", { class: "display", style: "margin-top:10px", text: "Hi " + (c.name || "there") }),
@@ -232,7 +267,8 @@ h2.label{margin:34px 0 12px}
       el("h2", { class: "label", text: "Your sheet" }), sheetCard,
       el("h2", { class: "label", text: "Apps" }),
       appCard("lyfta", el("a", { class: "open", href: LYFTA_FOLLOW, target: "_blank", rel: "noopener", text: "Follow Narz on Lyfta" })), appCard(nut), appCard(nut === "mfp" ? "bitalyze" : "mfp"), appCard("sheets"),
-      el("h2", { class: "label", text: "Links" }), links);
+      el("h2", { class: "label", text: "Client agreement" }), agreement,
+      el("h2", { class: "label", text: "Message Narz" }), contact);
   }
 
   // ---------- coach ----------
@@ -249,6 +285,7 @@ h2.label{margin:34px 0 12px}
     $("f-sheet").value = c ? c.sheetUrl || "" : "";
     $("f-start").value = c ? c.start || "" : "";
     $("f-agree").value = c ? c.agreementUrl || "" : "";
+    $("f-pay").value = c ? c.payments || "" : "";
     pick("f-nut", c ? c.nutrition || "bitalyze" : "bitalyze");
     pick("f-plan", c ? c.plan || "" : "");
     $("f-cancel").classList.toggle("hide", !c); $("f-del").classList.toggle("hide", !c);
@@ -281,7 +318,7 @@ h2.label{margin:34px 0 12px}
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return $("f-err").textContent = "Check yung email.";
       if ((sheet && !safeUrl(sheet)) || (agree && !safeUrl(agree))) return $("f-err").textContent = "Links dapat nagsisimula sa https://";
       const data = { name: $("f-name").value.trim().slice(0, 60), sheetUrl: sheet, agreementUrl: agree,
-        nutrition: picked("f-nut") || "bitalyze", plan: picked("f-plan"), start: $("f-start").value,
+        payments: $("f-pay").value.trim().slice(0, 120), nutrition: picked("f-nut") || "bitalyze", plan: picked("f-plan"), start: $("f-start").value,
         updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
       $("f-save").disabled = true;
       try { await db.collection(COL).doc(editing || email).set(data, { merge: true }); fillForm({ id: editing || email, ...data }); $("f-err").textContent = "Saved."; }
