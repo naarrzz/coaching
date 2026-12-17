@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Client portal · Narz</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f2efe8">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f2efe8; --paper-2:#e9e5db; --ink:#141414; --ink-2:#2a2a2a; --muted:#6b675f;
+  --line:#d6d0c3; --accent:#d93d1a; --accent-soft:#f6dcd2;
+  --display:"Archivo", "Arial Narrow", sans-serif;
+  --body:"Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--paper);color:var(--ink);font:400 16px/1.5 var(--body);-webkit-font-smoothing:antialiased;min-height:100vh}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:560px;margin:0 auto;padding:20px 20px calc(40px + env(safe-area-inset-bottom))}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:4px 0 28px}
+.mark{font-family:var(--display);font-stretch:62%;font-weight:900;font-size:26px;text-decoration:none;line-height:1}
+.mark span{color:var(--accent)}
+.out{background:none;border:0;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;padding:8px 0}
+.display{font-family:var(--display);font-stretch:72%;font-weight:800;line-height:.98;letter-spacing:-.015em}
+.label{font-family:var(--display);font-weight:600;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1.display{font-size:clamp(44px,13vw,64px);text-transform:uppercase}
+h2.label{margin:34px 0 12px}
+.lede{font-size:17px;color:var(--ink-2);margin-top:14px;max-width:34ch}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--accent);color:#fff;border:0;border-radius:999px;padding:16px 24px;font-weight:600;font-size:16px;text-decoration:none;cursor:pointer;transition:transform .15s var(--ease)}
+.btn:active{transform:scale(.97)}
+.btn.dark{background:var(--ink)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+.btn svg{width:20px;height:20px;flex:none}
+.note{font-size:14px;color:var(--muted);margin-top:14px}
+.err{color:var(--accent);font-size:14px;margin-top:12px;min-height:1em}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.app{display:grid;grid-template-columns:56px 1fr;gap:14px;align-items:center}
+.app img{width:56px;height:56px;border-radius:13px;display:block;border:1px solid var(--line)}
+.app b{display:block;font-weight:600;font-size:17px;line-height:1.2}
+.app small{display:block;color:var(--muted);font-size:14px;line-height:1.35;margin-top:2px}
+.stores{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.store{flex:1 1 140px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--ink);color:var(--paper);border-radius:12px;padding:11px 12px;text-decoration:none;font-size:14px;font-weight:600;white-space:nowrap}
+.store svg{width:18px;height:18px;flex:none;fill:currentColor}
+.open{display:flex;align-items:center;justify-content:center;margin-top:14px;background:var(--accent);color:#fff;border-radius:12px;padding:12px;text-decoration:none;font-weight:600;font-size:15px}
+.todo{list-style:none}
+.todo li{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
+.todo li:last-child{border-bottom:0}
+.todo i{font-style:normal;font-family:var(--display);font-weight:800;font-size:18px;color:var(--accent)}
+.links a{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);text-decoration:none;font-weight:600}
+.links a:last-child{border-bottom:0}
+.links a::after{content:"→";color:var(--accent)}
+.plan{display:flex;gap:18px;flex-wrap:wrap;margin-top:18px;font-size:14px;color:var(--muted)}
+.plan b{display:block;color:var(--ink);font-family:var(--display);font-stretch:75%;font-weight:800;font-size:22px}
+.hide{display:none!important}
+/* coach */
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.row:last-child{border-bottom:0}
+.row small{display:block;color:var(--muted);font-size:13px}
+.row span{font-size:13px;color:var(--muted);white-space:nowrap}
+.field{display:block;margin-bottom:14px}
+.field>span{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.field input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--paper);font-size:16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button{border:1.5px solid var(--line);background:var(--paper);border-radius:999px;padding:9px 16px;font-size:15px;font-weight:600;cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.danger{background:none;border:0;color:var(--accent);font-weight:600;cursor:pointer;padding:10px 0;margin-left:auto}
+.preview{border:2px dashed var(--line);border-radius:22px;padding:16px;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <a class="mark" href="/">Narz<span>.</span></a>
+    <button class="out hide" id="signout">Sign out</button>
+  </div>
+
+  <!-- loading -->
+  <section id="v-loading"><p class="note">Loading…</p></section>
+
+  <!-- signed out -->
+  <section id="v-login" class="hide">
+    <p class="label">Online coaching</p>
+    <h1 class="display" style="margin-top:10px">Client login</h1>
+    <p class="lede">Para sa coaching clients ni Narz. Dito mo makikita yung sheet mo, apps na kailangan, at things to do.</p>
+    <div style="margin-top:28px">
+      <button class="btn dark" id="google">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>
+        Continue with Google
+      </button>
+      <p class="err" id="login-err"></p>
+      <p class="note">Gamitin yung Gmail na binigay mo kay Narz.</p>
+    </div>
+  </section>
+
+  <!-- signed in, not added -->
+  <section id="v-none" class="hide">
+    <h1 class="display">Almost there</h1>
+    <p class="lede">You're not added yet. Message Narz to get set up.</p>
+    <p class="note" id="none-email"></p>
+    <div style="margin-top:24px"><a class="btn" href="https://m.me/naarrzz">Message Narz</a></div>
+  </section>
+
+  <!-- client -->
+  <section id="v-client" class="hide"></section>
+
+  <!-- coach -->
+  <section id="v-coach" class="hide">
+    <p class="label">Coach</p>
+    <h1 class="display" style="margin-top:10px">Clients</h1>
+    <h2 class="label">Lahat ng clients</h2>
+    <div class="card" id="c-list"><p class="note" style="margin:0">Wala pang client.</p></div>
+
+    <h2 class="label" id="f-title">Add client</h2>
+    <form class="card" id="c-form" autocomplete="off">
+      <label class="field"><span>Gmail ng client (pang-login niya)</span><input id="f-email" type="email" inputmode="email" required placeholder="name@gmail.com"></label>
+      <label class="field"><span>Name</span><input id="f-name" required placeholder="Jason"></label>
+      <label class="field"><span>Google Sheet link</span><input id="f-sheet" type="url" placeholder="https://docs.google.com/spreadsheets/…"></label>
+      <div class="field"><span>Food tracking app</span><div class="chips" id="f-nut"><button type="button" data-v="bitalyze">Bitalyze</button><button type="button" data-v="mfp">MyFitnessPal</button></div></div>
+      <div class="field"><span>Plan</span><div class="chips" id="f-plan"><button type="button" data-v="1 month">1 month</button><button type="button" data-v="3 months">3 months</button><button type="button" data-v="6 months">6 months</button></div></div>
+      <label class="field"><span>Start date</span><input id="f-start" type="date"></label>
+      <label class="field"><span>Client agreement link (optional)</span><input id="f-agree" type="url" placeholder="https://…"></label>
+      <div class="actions">
+        <button class="btn" type="submit" id="f-save">Save</button>
+        <button class="btn ghost hide" type="button" id="f-cancel">Cancel</button>
+        <button class="danger hide" type="button" id="f-del">Delete</button>
+      </div>
+      <p class="err" id="f-err"></p>
+    </form>
+
+    <h2 class="label">Preview: ito yung makikita ng client</h2>
+    <div class="preview" id="c-preview"><p class="note" style="margin:0">Pumili ng client sa list.</p></div>
+  </section>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" integrity="sha384-ZaR6mWzmJtrRibZ1Vm7SoHFr8OXjyAuGAXalGDKqbxFT18oi/z+oZLIRFkpeNor1" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" integrity="sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" integrity="sha384-Ke0FJhH7LyRqDxZ0wt+/OXV38yfQVu7g9VPEEGjYmB4RVOY/ta04uecRhsMwT7V3" crossorigin="anonymous"></script>
+<script>
+(() => {
+  // The web config is public by design. firestore.rules (in the time-log repo) is what protects the data:
+  // a client can read only the doc named after their own verified Google email; only the coach can read/write all.
+  const FB_CONFIG = {
+    apiKey: "AIzaSyDuWPw17oOLKisRGIsqU6Pb4P-cwTfZIoA",
+    // On our own domain, sign-in runs on the same site (Cloudflare Worker proxies /__/auth/), so Google sign-in works on iPhone.
+    authDomain: /(^|\.)narzangelo\.com$/.test(location.hostname) ? location.hostname : "time-log-110526.firebaseapp.com",
+    projectId: "time-log-110526",
+    storageBucket: "time-log-110526.firebasestorage.app",
+    messagingSenderId: "217558064160",
+    appId: "1:217558064160:web:0af8dd7403f4db65b4b045"
+  };
+  const COACH = "narzangeloalcaide@gmail.com";
+  const COL = "coachClients";
+  const MESSENGER = "https://m.me/naarrzz";
+
+  const APPLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg>';
+  const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 1.8c-.3.3-.4.7-.4 1.3v17.8c0 .6.1 1 .4 1.3l.1.1L13.6 12v-.2L3.7 1.7l-.1.1zM17 15.4l-3.3-3.3v-.2l3.3-3.3.1.1 3.9 2.2c1.1.6 1.1 1.7 0 2.3l-3.9 2.2H17zm-.1.1L13.6 12 3.6 22c.4.4 1 .4 1.7.1l11.6-6.6M16.9 8.5 5.3 1.9C4.6 1.5 4 1.6 3.6 2l10 10 3.3-3.5z"/></svg>';
+
+  const APPS = {
+    lyfta: { name: "Lyfta", icon: "icons/lyfta.png", what: "Dito yung training program mo. Log mo yung sets at weights every session.",
+      ios: "https://apps.apple.com/ph/app/id6443740936", android: "https://play.google.com/store/apps/details?id=com.lyfta" },
+    bitalyze: { name: "Bitalyze", icon: "icons/bitalyze.png", what: "Food at weight tracking. Pwede photo log ng meals.",
+      ios: "https://apps.apple.com/ph/app/id6771473248", android: "https://play.google.com/store/apps/details?id=com.bitalyze.app" },
+    mfp: { name: "MyFitnessPal", icon: "icons/mfp.png", what: "Food tracking: calories at macros mo per day.",
+      ios: "https://apps.apple.com/ph/app/id341232718", android: "https://play.google.com/store/apps/details?id=com.myfitnesspal.android" },
+    sheets: { name: "Google Sheets", icon: "icons/sheets.png", what: "Para mabuksan mo yung tracking sheet sa phone.",
+      ios: "https://apps.apple.com/ph/app/id842849113", android: "https://play.google.com/store/apps/details?id=com.google.android.apps.docs.editors.sheets" }
+  };
+
+  const $ = id => document.getElementById(id);
+  const el = (tag, attrs = {}, ...kids) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === "html") n.innerHTML = v; else if (k === "text") n.textContent = v; else n.setAttribute(k, v);
+    }
+    kids.flat().forEach(k => k && n.append(k));
+    return n;
+  };
+  const safeUrl = u => /^https:\/\/[^\s"<>]+$/i.test(String(u || "").trim()) ? String(u).trim() : "";
+  const views = ["v-loading", "v-login", "v-none", "v-client", "v-coach"];
+  const show = id => { views.forEach(v => $(v).classList.toggle("hide", v !== id)); $("signout").classList.toggle("hide", id === "v-login" || id === "v-loading"); };
+  const fmtDate = s => { if (!s) return ""; const d = new Date(s + "T00:00:00"); return isNaN(d) ? s : d.toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" }); };
+
+  function appCard(key, extra) {
+    const a = APPS[key];
+    return el("div", { class: "card" },
+      el("div", { class: "app" },
+        el("img", { src: a.icon, alt: "", width: "56", height: "56", loading: "lazy" }),
+        el("div", {}, el("b", { text: a.name }), el("small", { text: a.what }))),
+      extra || null,
+      el("div", { class: "stores" },
+        el("a", { class: "store", href: a.ios, target: "_blank", rel: "noopener", html: APPLE + "App Store" }),
+        el("a", { class: "store", href: a.android, target: "_blank", rel: "noopener", html: PLAY + "Google Play" })));
+  }
+
+  /** The client's page. Used for the real client and for the coach's preview. */
+  function clientView(c) {
+    const nut = c.nutrition === "mfp" ? "mfp" : "bitalyze";
+    const sheet = safeUrl(c.sheetUrl), agree = safeUrl(c.agreementUrl);
+    const plan = el("div", { class: "plan" },
+      c.plan ? el("div", {}, el("b", { text: c.plan }), "Plan") : null,
+      c.start ? el("div", {}, el("b", { text: fmtDate(c.start) }), "Start") : null);
+    const sheetCard = el("div", { class: "card" },
+      el("div", { class: "app" },
+        el("img", { src: APPS.sheets.icon, alt: "", width: "56", height: "56" }),
+        el("div", {}, el("b", { text: "Your tracking sheet" }), el("small", { text: "Targets mo, daily log, at progress. Dito tayo nagche-check-in." }))),
+      sheet ? el("a", { class: "open", href: sheet, target: "_blank", rel: "noopener", text: "Open my sheet" })
+            : el("p", { class: "note", text: "Ise-send pa ni Narz yung sheet mo." }));
+    const todo = el("ol", { class: "todo" },
+      [["1", "Download Lyfta at " + APPS[nut].name + "."],
+       ["2", "Open yung tracking sheet mo at i-save sa phone (Google Sheets app)."],
+       ["3", "Log ng food at weight every day sa " + APPS[nut].name + "."],
+       ["4", "Every Sunday: check-in. Send progress photos at update kay Narz."]]
+        .map(([n, t]) => el("li", {}, el("i", { text: n }), el("span", { text: t }))));
+    const links = el("div", { class: "card links" },
+      agree ? el("a", { href: agree, target: "_blank", rel: "noopener", text: "Client agreement" }) : null,
+      el("a", { href: MESSENGER, target: "_blank", rel: "noopener", text: "Message Narz" }));
+    return el("div", {},
+      el("p", { class: "label", text: "Client portal" }),
+      el("h1", { class: "display", style: "margin-top:10px", text: "Hi " + (c.name || "there") }),
+      (c.plan || c.start) ? plan : null,
+      el("h2", { class: "label", text: "Things to do" }), el("div", { class: "card" }, todo),
+      el("h2", { class: "label", text: "Your sheet" }), sheetCard,
+      el("h2", { class: "label", text: "Apps" }), appCard("lyfta"), appCard(nut), appCard("sheets"),
+      el("h2", { class: "label", text: "Links" }), links);
+  }
+
+  // ---------- coach ----------
+  let clients = [], editing = null;
+  function pick(group, v) { [...$(group).children].forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v))); }
+  function picked(group) { const b = [...$(group).children].find(b => b.getAttribute("aria-pressed") === "true"); return b ? b.dataset.v : ""; }
+  ["f-nut", "f-plan"].forEach(g => $(g).addEventListener("click", e => { const b = e.target.closest("button"); if (b) pick(g, b.dataset.v); }));
+
+  function fillForm(c) {
+    editing = c ? c.id : null;
+    $("f-title").textContent = c ? "Edit " + (c.name || c.id) : "Add client";
+    $("f-email").value = c ? c.id : ""; $("f-email").disabled = !!c;
+    $("f-name").value = c ? c.name || "" : "";
+    $("f-sheet").value = c ? c.sheetUrl || "" : "";
+    $("f-start").value = c ? c.start || "" : "";
+    $("f-agree").value = c ? c.agreementUrl || "" : "";
+    pick("f-nut", c ? c.nutrition || "bitalyze" : "bitalyze");
+    pick("f-plan", c ? c.plan || "" : "");
+    $("f-cancel").classList.toggle("hide", !c); $("f-del").classList.toggle("hide", !c);
+    $("f-err").textContent = "";
+    $("c-preview").replaceChildren(c ? clientView(c) : el("p", { class: "note", style: "margin:0", text: "Pumili ng client sa list." }));
+  }
+  function renderList() {
+    const box = $("c-list");
+    if (!clients.length) return box.replaceChildren(el("p", { class: "note", style: "margin:0", text: "Wala pang client." }));
+    box.replaceChildren(...clients.map(c => {
+      const r = el("div", { class: "row", role: "button", tabindex: "0" },
+        el("div", {}, document.createTextNode(c.name || c.id), el("small", { text: c.id })),
+        el("span", { text: [c.plan, c.start && fmtDate(c.start)].filter(Boolean).join(" · ") }));
+      r.onclick = () => { fillForm(c); $("f-title").scrollIntoView({ behavior: "smooth" }); };
+      return r;
+    }));
+  }
+
+  function startCoach(db) {
+    show("v-coach"); fillForm(null);
+    db.collection(COL).onSnapshot(s => {
+      clients = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.start || "").localeCompare(a.start || ""));
+      renderList();
+    }, err => { $("c-list").replaceChildren(el("p", { class: "err", text: "Hindi ma-load: " + err.code + ". Na-publish na ba yung firestore.rules?" })); });
+
+    $("c-form").onsubmit = async e => {
+      e.preventDefault();
+      const email = $("f-email").value.trim().toLowerCase();
+      const sheet = $("f-sheet").value.trim(), agree = $("f-agree").value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return $("f-err").textContent = "Check yung email.";
+      if ((sheet && !safeUrl(sheet)) || (agree && !safeUrl(agree))) return $("f-err").textContent = "Links dapat nagsisimula sa https://";
+      const data = { name: $("f-name").value.trim().slice(0, 60), sheetUrl: sheet, agreementUrl: agree,
+        nutrition: picked("f-nut") || "bitalyze", plan: picked("f-plan"), start: $("f-start").value,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+      $("f-save").disabled = true;
+      try { await db.collection(COL).doc(editing || email).set(data, { merge: true }); fillForm({ id: editing || email, ...data }); $("f-err").textContent = "Saved."; }
+      catch (err) { $("f-err").textContent = "Hindi na-save: " + err.code; }
+      finally { $("f-save").disabled = false; }
+    };
+    $("f-cancel").onclick = () => fillForm(null);
+    $("f-del").onclick = async () => {
+      if (!editing || !confirm("Delete " + editing + "? Hindi na siya makaka-login sa portal.")) return;
+      try { await db.collection(COL).doc(editing).delete(); fillForm(null); } catch (err) { $("f-err").textContent = "Hindi na-delete: " + err.code; }
+    };
+  }
+
+  // Local preview only: lets the layout be checked without signing in.
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__portal = { clientView, show, $, startCoach };
+
+  // ---------- auth ----------
+  const LOGIN_ERRORS = { "auth/popup-closed-by-user": "", "auth/cancelled-popup-request": "", "auth/unauthorized-domain": "Hindi pa naka-setup yung login sa site na ito. Message mo si Narz." };
+  const fail = err => { const m = LOGIN_ERRORS[err.code]; if (m !== "") $("login-err").textContent = m || "Hindi maka-login sa Google. Try ulit."; };
+
+  if (!window.firebase) { show("v-login"); $("login-err").textContent = "Hindi ma-load. Check yung internet mo at i-refresh."; return; }
+  firebase.initializeApp(FB_CONFIG);
+  const auth = firebase.auth(), db = firebase.firestore();
+  auth.getRedirectResult().catch(fail);
+
+  $("google").onclick = () => {
+    $("login-err").textContent = "";
+    const prov = new firebase.auth.GoogleAuthProvider();
+    prov.setCustomParameters({ prompt: "select_account" });
+    const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+    if (standalone) return auth.signInWithRedirect(prov).catch(fail);
+    auth.signInWithPopup(prov).catch(err => {
+      if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment") return auth.signInWithRedirect(prov).catch(fail);
+      fail(err);
+    });
+  };
+  $("signout").onclick = () => auth.signOut().then(() => location.reload());
+
+  auth.onAuthStateChanged(async user => {
+    if (!user) return show("v-login");
+    const email = (user.email || "").toLowerCase();
+    if (email === COACH && user.emailVerified) return startCoach(db);
+    try {
+      const snap = await db.collection(COL).doc(email).get();
+      if (!snap.exists) throw { code: "not-found" };
+      $("v-client").replaceChildren(clientView({ id: email, ...snap.data() }));
+      show("v-client");
+    } catch (err) {
+      $("none-email").textContent = "Naka-login ka as " + email + ".";
+      show("v-none");
+    }
+  });
+})();
+</script>
+</body>
+</html>
