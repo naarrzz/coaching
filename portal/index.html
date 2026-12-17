@@ -177,7 +177,11 @@ details.card[open] summary::after{content:"–"}
         <input id="f-pay" style="margin-top:10px" placeholder="Pick one above, or type (₱ and commas are added)">
       </div>
       <label class="field"><span>Start date</span><input id="f-start" type="date"></label>
-      <label class="field"><span>Signed agreement link (optional, e.g. Drive PDF)</span><input id="f-agree" type="url" placeholder="https://…"></label>
+      <div class="field"><span>Signed agreement (optional)</span>
+        <input id="f-agree" type="url" placeholder="Paste a link, or upload a PDF below">
+        <div class="actions" style="margin-top:10px"><label class="btn ghost" style="cursor:pointer">Upload PDF<input id="f-agree-file" type="file" accept="application/pdf" hidden></label></div>
+        <p class="note" style="margin-top:8px">Mase-save sa Drive mo (folder "Coaching agreements") at ise-share sa client. Save muna yung client.</p>
+      </div>
       <div class="actions">
         <button class="btn" type="submit" id="f-save">Save</button>
         <button class="btn ghost hide" type="button" id="f-cancel">Cancel</button>
@@ -466,18 +470,21 @@ details.card[open] summary::after{content:"–"}
 
   function startCoach(db) {
     show("v-coach"); fillForm(null);
-    // Back from the sheet maker: ?newsheet=<url>&for=<email> -> save the link on that client.
-    const q = new URLSearchParams(location.search), newSheet = safeUrl(q.get("newsheet")), forEmail = (q.get("for") || "").toLowerCase();
-    let pending = newSheet && /^https:\/\/docs\.google\.com\/spreadsheets\//.test(newSheet) && forEmail ? { url: newSheet, email: forEmail } : null;
-    if (q.has("newsheet")) history.replaceState(null, "", location.pathname);
+    // Back from the Apps Script: ?newsheet=<url>&for=<email> (new sheet) or ?agreementpdf=<url>&for=<email> (uploaded PDF).
+    const q = new URLSearchParams(location.search), forEmail = (q.get("for") || "").toLowerCase();
+    const newSheet = safeUrl(q.get("newsheet")), newPdf = safeUrl(q.get("agreementpdf"));
+    let pending = null;
+    if (forEmail && newSheet && /^https:\/\/docs\.google\.com\/spreadsheets\//.test(newSheet)) pending = { url: newSheet, email: forEmail, field: "sheetUrl", what: "Sheet" };
+    else if (forEmail && newPdf && /^https:\/\/drive\.google\.com\//.test(newPdf)) pending = { url: newPdf, email: forEmail, field: "agreementUrl", what: "Agreement PDF" };
+    if (q.has("newsheet") || q.has("agreementpdf")) history.replaceState(null, "", location.pathname);
     db.collection(COL).onSnapshot(s => {
       clients = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.start || "").localeCompare(a.start || ""));
       renderList();
       if (pending) {
         const p = pending; pending = null;
-        db.collection(COL).doc(p.email).set({ sheetUrl: p.url, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
-          .then(() => { const c = clients.find(x => x.id === p.email) || { id: p.email }; fillForm({ ...c, sheetUrl: p.url }); $("f-err").textContent = "Sheet saved for " + (c.name || p.email) + "."; $("f-title").scrollIntoView(); })
-          .catch(err => { $("f-err").textContent = "Hindi na-save yung sheet link: " + err.code + ". Paste mo na lang: " + p.url; });
+        db.collection(COL).doc(p.email).set({ [p.field]: p.url, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
+          .then(() => { const c = clients.find(x => x.id === p.email) || { id: p.email }; fillForm({ ...c, [p.field]: p.url }); $("f-err").textContent = p.what + " saved for " + (c.name || p.email) + "."; $("f-title").scrollIntoView(); })
+          .catch(err => { $("f-err").textContent = "Hindi na-save yung link: " + err.code + ". Paste mo na lang: " + p.url; });
       }
     }, err => { $("c-list").replaceChildren(el("p", { class: "err", text: "Hindi ma-load: " + err.code + ". Na-publish na ba yung firestore.rules?" })); });
 
@@ -496,6 +503,25 @@ details.card[open] summary::after{content:"–"}
       finally { $("f-save").disabled = false; }
     };
     $("f-cancel").onclick = () => fillForm(null);
+    $("f-agree-file").onchange = e => {
+      const file = e.target.files[0]; e.target.value = "";
+      const c = editing && clients.find(x => x.id === editing);
+      if (!file) return;
+      if (!c) return $("f-err").textContent = "Save muna yung client, tapos piliin siya sa list bago mag-upload.";
+      if (file.type !== "application/pdf") return $("f-err").textContent = "PDF lang pwede.";
+      if (file.size > 10 * 1024 * 1024) return $("f-err").textContent = "Masyadong malaki (max 10 MB).";
+      const win = window.open("", "_blank"); // open now, while the tap still counts, or iPhone blocks it
+      const r = new FileReader();
+      r.onload = () => {
+        // A form POST in a new tab: the Apps Script runs as Narz with his Google login, so no fetch/CORS.
+        const form = el("form", { method: "post", action: SHEETS_APP, target: win ? win.name || (win.name = "pdfup") : "_blank", style: "display:none" });
+        Object.entries({ action: "pdf", name: c.name || c.id.split("@")[0], email: c.id, back: location.origin + "/portal/",
+          data: String(r.result).split(",")[1] }).forEach(([k, v]) => { const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = v; form.append(i); });
+        document.body.append(form); form.submit(); form.remove();
+        $("f-err").textContent = "Ina-upload sa bagong tab. Pindutin yung \"Back to portal\" doon para ma-save yung link.";
+      };
+      r.readAsDataURL(file);
+    };
     $("f-mksheet").onclick = () => {
       const c = editing && clients.find(x => x.id === editing);
       if (!c) return $("f-err").textContent = "Save muna yung client, tapos piliin siya sa list bago gumawa ng sheet.";
