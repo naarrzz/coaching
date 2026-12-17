@@ -100,7 +100,7 @@ details.card[open] summary::after{content:"–"}
 #print-area h1{font-family:var(--display);font-stretch:72%;font-weight:800;font-size:32px;text-transform:uppercase;margin-bottom:6px}
 @media print{
   @page{margin:16mm}
-  body{background:#fff}
+  html,body{background:#fff;min-height:0!important;height:auto!important}
   #print-area{display:block;max-width:none;padding:0}
   /* Fit the whole agreement on one page. */
   @page{margin:12mm}
@@ -389,7 +389,8 @@ details.card[open] summary::after{content:"–"}
       $("print-area").replaceChildren(el("h1", { text: "Coaching client agreement" }), copy);
       document.body.classList.add("has-print"); // stays on: the print view may be built later (iPhone)
       const title = document.title; document.title = "Client agreement - " + (c.name || "client");
-      window.addEventListener("afterprint", () => { document.title = title; }, { once: true });
+      // iPhone names the PDF from the title after print() returns, so put it back on the next tap instead.
+      setTimeout(() => document.addEventListener("pointerdown", () => { document.title = title; }, { once: true }), 500);
       window.print();
     };
     terms.append(pdf);
