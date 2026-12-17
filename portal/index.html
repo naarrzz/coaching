@@ -94,6 +94,17 @@ details.card[open] summary::after{content:"–"}
 .signed small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
 .badge{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:2px 8px;font-size:12px;font-weight:600;margin-left:6px}
 .preview{border:2px dashed var(--line);border-radius:22px;padding:16px;margin-top:12px}
+.print-only{display:none}
+@media print{
+  @page{margin:16mm}
+  body{background:#fff}
+  body.printing .wrap>*:not(#v-client),body.printing #v-client>div>*:not(.print-me){display:none!important}
+  body.printing .print-me{border:0;padding:0;margin:0}
+  body.printing .print-me summary,body.printing .no-print{display:none!important}
+  body.printing .print-only{display:block}
+  body.printing .print-only h1{font-family:var(--display);font-stretch:72%;font-weight:800;font-size:32px;text-transform:uppercase;margin-bottom:6px}
+  .sigbox{background:#fff}
+}
 </style>
 </head>
 <body>
@@ -347,7 +358,18 @@ details.card[open] summary::after{content:"–"}
         ok, msg);
     }
     terms.append(signPart);
-    const agreement = el("details", { class: "card" }, el("summary", {},
+    const pdf = el("button", { type: "button", class: "btn ghost no-print", style: "margin-top:16px", text: "Save as PDF" });
+    pdf.onclick = () => {
+      agreement.open = true;
+      const title = document.title; document.title = "Client agreement - " + (c.name || "client");
+      document.body.classList.add("printing");
+      const done = () => { document.body.classList.remove("printing"); document.title = title; window.removeEventListener("afterprint", done); };
+      window.addEventListener("afterprint", done);
+      window.print(); setTimeout(done, 1000);
+    };
+    terms.prepend(el("div", { class: "print-only" }, el("h1", { text: "Coaching client agreement" })));
+    terms.append(pdf);
+    const agreement = el("details", { class: "card print-me" }, el("summary", {},
       document.createTextNode("Client agreement"),
       c.agreement && c.agreement.fullName ? el("span", { class: "badge", text: "Signed" }) : el("span", { class: "badge", text: "To sign" })), terms);
     if (!(c.agreement && c.agreement.fullName)) agreement.open = true;
