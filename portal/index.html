@@ -94,16 +94,15 @@ details.card[open] summary::after{content:"–"}
 .signed small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
 .badge{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:2px 8px;font-size:12px;font-weight:600;margin-left:6px}
 .preview{border:2px dashed var(--line);border-radius:22px;padding:16px;margin-top:12px}
-.print-only{display:none}
+/* Save as PDF: the agreement is copied into #print-area, and printing shows only that.
+   No class toggling, because iPhone Safari builds the PDF after window.print() returns. */
+#print-area{display:none}
+#print-area h1{font-family:var(--display);font-stretch:72%;font-weight:800;font-size:32px;text-transform:uppercase;margin-bottom:6px}
 @media print{
   @page{margin:16mm}
   body{background:#fff}
-  body.printing .wrap>*:not(#v-client),body.printing #v-client>div>*:not(.print-me){display:none!important}
-  body.printing .print-me{border:0;padding:0;margin:0}
-  body.printing .print-me summary,body.printing .no-print{display:none!important}
-  body.printing .print-only{display:block}
-  body.printing .print-only h1{font-family:var(--display);font-stretch:72%;font-weight:800;font-size:32px;text-transform:uppercase;margin-bottom:6px}
-  .sigbox{background:#fff}
+  #print-area{display:block;max-width:none;padding:0}
+  body:has(#print-area:not(:empty)) > :not(#print-area){display:none!important}
 }
 </style>
 </head>
@@ -178,6 +177,8 @@ details.card[open] summary::after{content:"–"}
     <div class="preview" id="c-preview"><p class="note" style="margin:0">Pumili ng client sa list.</p></div>
   </section>
 </div>
+
+<div id="print-area"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" integrity="sha384-ZaR6mWzmJtrRibZ1Vm7SoHFr8OXjyAuGAXalGDKqbxFT18oi/z+oZLIRFkpeNor1" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" integrity="sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj" crossorigin="anonymous"></script>
@@ -368,14 +369,14 @@ details.card[open] summary::after{content:"–"}
     terms.append(signPart);
     const pdf = el("button", { type: "button", class: "btn ghost no-print", style: "margin-top:16px", text: "Save as PDF" });
     pdf.onclick = () => {
-      agreement.open = true;
+      const copy = terms.cloneNode(true);
+      copy.querySelectorAll(".no-print").forEach(n => n.remove());
+      copy.querySelectorAll(".sign").forEach(n => { if (!n.querySelector(".signed")) n.remove(); }); // unsigned: no upload form on paper
+      $("print-area").replaceChildren(el("h1", { text: "Coaching client agreement" }), copy);
       const title = document.title; document.title = "Client agreement - " + (c.name || "client");
-      document.body.classList.add("printing");
-      const done = () => { document.body.classList.remove("printing"); document.title = title; window.removeEventListener("afterprint", done); };
-      window.addEventListener("afterprint", done);
-      window.print(); setTimeout(done, 1000);
+      window.addEventListener("afterprint", () => { document.title = title; }, { once: true });
+      window.print();
     };
-    terms.prepend(el("div", { class: "print-only" }, el("h1", { text: "Coaching client agreement" })));
     terms.append(pdf);
     const agreement = el("details", { class: "card print-me" }, el("summary", {},
       document.createTextNode("Client agreement"),
