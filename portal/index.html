@@ -155,6 +155,11 @@ details.card[open] summary::after{content:"–"}
       <label class="field"><span>Gmail ng client (pang-login niya)</span><input id="f-email" type="email" inputmode="email" required placeholder="name@gmail.com"></label>
       <label class="field"><span>Name</span><input id="f-name" required placeholder="Jason"></label>
       <label class="field"><span>Google Sheet link</span><input id="f-sheet" type="url" placeholder="https://docs.google.com/spreadsheets/…"></label>
+      <div class="field"><span>Or make a new sheet</span>
+        <div class="chips" id="f-tpl"><button type="button" data-v="simple" aria-pressed="true">Simplified (Hadji)</button><button type="button" data-v="detailed">Detailed (Aaron)</button></div>
+        <div class="actions" style="margin-top:10px"><button class="btn dark" type="button" id="f-mksheet">Create sheet</button></div>
+        <p class="note" style="margin-top:8px">Copy ng sheet nila, blangko na, naka-set na yung name at dates, at shared na sa Gmail ng client. Save muna yung client bago gumawa.</p>
+      </div>
       <div class="field"><span>Food tracking app</span><div class="chips" id="f-nut"><button type="button" data-v="bitalyze">Bitalyze</button><button type="button" data-v="mfp">MyFitnessPal</button></div></div>
       <label class="field"><span>Payment plan</span><input id="f-pay" placeholder="₱1,500 down + ₱5,000 x3 (every 6 weeks)"></label>
       <div class="field"><span>Plan</span><div class="chips" id="f-plan"><button type="button" data-v="1 month">1 month</button><button type="button" data-v="3 months">3 months</button><button type="button" data-v="6 months">6 months</button></div></div>
@@ -192,6 +197,8 @@ details.card[open] summary::after{content:"–"}
   };
   const COACH = "narzangeloalcaide@gmail.com";
   const COL = "coachClients";
+  // Apps Script web app (apps/coaching-sheets), runs as Narz and only Narz can open it.
+  const SHEETS_APP = "https://script.google.com/macros/s/AKfycby2TBN3kdqtTiNcf2bKew7aGmaFRO37RIHzKiOOJuJzSXO5crhjQ17yTBSZqldo2qI/exec";
   const MESSENGER = "https://m.me/naarrzz";
   const INSTAGRAM = "https://ig.me/m/naarrzz";
   const LYFTA_FOLLOW = "https://lyfta.app/up/6l9rh"; // Narz's Lyfta profile: following him lets him add the client in Lyfta
@@ -328,7 +335,7 @@ details.card[open] summary::after{content:"–"}
     if (c.agreement && c.agreement.fullName) signPart = el("div", { class: "sign" }, signedBlock(c.agreement));
     else {
       let sig = "";
-      const box = el("div", { class: "sigbox" }, el("span", { text: "Pirma ka sa puting papel (dark pen), tapos picture-an mo. Kami na mag-aalis ng background." }));
+      const box = el("div", { class: "sigbox" }, el("span", { text: "Sign on white paper with a dark pen, then take a photo." }));
       const file = el("input", { type: "file", accept: "image/*", class: "hide" });
       const up = el("button", { type: "button", class: "btn ghost", text: "Upload signature" });
       const name = el("input", { type: "text", autocomplete: "name", placeholder: "Full name", maxlength: "80" });
@@ -389,7 +396,7 @@ details.card[open] summary::after{content:"–"}
   let clients = [], editing = null;
   function pick(group, v) { [...$(group).children].forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v))); }
   function picked(group) { const b = [...$(group).children].find(b => b.getAttribute("aria-pressed") === "true"); return b ? b.dataset.v : ""; }
-  ["f-nut", "f-plan"].forEach(g => $(g).addEventListener("click", e => { const b = e.target.closest("button"); if (b) pick(g, b.dataset.v); }));
+  ["f-nut", "f-plan", "f-tpl"].forEach(g => $(g).addEventListener("click", e => { const b = e.target.closest("button"); if (b) pick(g, b.dataset.v); }));
 
   function fillForm(c) {
     editing = c ? c.id : null;
@@ -421,9 +428,19 @@ details.card[open] summary::after{content:"–"}
 
   function startCoach(db) {
     show("v-coach"); fillForm(null);
+    // Back from the sheet maker: ?newsheet=<url>&for=<email> -> save the link on that client.
+    const q = new URLSearchParams(location.search), newSheet = safeUrl(q.get("newsheet")), forEmail = (q.get("for") || "").toLowerCase();
+    let pending = newSheet && /^https:\/\/docs\.google\.com\/spreadsheets\//.test(newSheet) && forEmail ? { url: newSheet, email: forEmail } : null;
+    if (q.has("newsheet")) history.replaceState(null, "", location.pathname);
     db.collection(COL).onSnapshot(s => {
       clients = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.start || "").localeCompare(a.start || ""));
       renderList();
+      if (pending) {
+        const p = pending; pending = null;
+        db.collection(COL).doc(p.email).set({ sheetUrl: p.url, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
+          .then(() => { const c = clients.find(x => x.id === p.email) || { id: p.email }; fillForm({ ...c, sheetUrl: p.url }); $("f-err").textContent = "Sheet saved for " + (c.name || p.email) + "."; $("f-title").scrollIntoView(); })
+          .catch(err => { $("f-err").textContent = "Hindi na-save yung sheet link: " + err.code + ". Paste mo na lang: " + p.url; });
+      }
     }, err => { $("c-list").replaceChildren(el("p", { class: "err", text: "Hindi ma-load: " + err.code + ". Na-publish na ba yung firestore.rules?" })); });
 
     $("c-form").onsubmit = async e => {
@@ -441,6 +458,17 @@ details.card[open] summary::after{content:"–"}
       finally { $("f-save").disabled = false; }
     };
     $("f-cancel").onclick = () => fillForm(null);
+    $("f-mksheet").onclick = () => {
+      const c = editing && clients.find(x => x.id === editing);
+      if (!c) return $("f-err").textContent = "Save muna yung client, tapos piliin siya sa list bago gumawa ng sheet.";
+      if (!c.start) return $("f-err").textContent = "Lagyan muna ng start date at i-save.";
+      if (c.sheetUrl && !confirm("May sheet na si " + (c.name || c.id) + ". Gawa pa rin ng bago?")) return;
+      const u = new URL(SHEETS_APP);
+      Object.entries({ type: picked("f-tpl") || "simple", name: c.name || c.id.split("@")[0], email: c.id, start: c.start, plan: c.plan || "",
+        back: location.origin + "/portal/" }).forEach(([k, v]) => u.searchParams.set(k, v));
+      window.open(u.toString(), "_blank");
+      $("f-err").textContent = "Ginagawa yung sheet sa bagong tab. Pindutin yung \"Back to portal\" doon para ma-save yung link.";
+    };
     $("f-unsign").onclick = async () => {
       if (!editing || !confirm("Burahin yung signature ni " + editing + "? Kailangan niyang mag-sign ulit.")) return;
       try { await db.collection(COL).doc(editing).update({ agreement: firebase.firestore.FieldValue.delete() });
