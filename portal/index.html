@@ -102,7 +102,7 @@ details.card[open] summary::after{content:"–"}
   @page{margin:16mm}
   body{background:#fff}
   #print-area{display:block;max-width:none;padding:0}
-  body:has(#print-area:not(:empty)) > :not(#print-area){display:none!important}
+  body.has-print > :not(#print-area),body:has(#print-area:not(:empty)) > :not(#print-area){display:none!important}
 }
 </style>
 </head>
@@ -373,6 +373,7 @@ details.card[open] summary::after{content:"–"}
       copy.querySelectorAll(".no-print").forEach(n => n.remove());
       copy.querySelectorAll(".sign").forEach(n => { if (!n.querySelector(".signed")) n.remove(); }); // unsigned: no upload form on paper
       $("print-area").replaceChildren(el("h1", { text: "Coaching client agreement" }), copy);
+      document.body.classList.add("has-print"); // stays on: the print view may be built later (iPhone)
       const title = document.title; document.title = "Client agreement - " + (c.name || "client");
       window.addEventListener("afterprint", () => { document.title = title; }, { once: true });
       window.print();
