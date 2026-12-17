@@ -102,6 +102,7 @@ details.card[open] summary::after{content:"–"}
   @page{margin:16mm}
   body{background:#fff}
   #print-area{display:block;max-width:none;padding:0}
+  #print-area .page-break{break-before:page;page-break-before:always}
   body.has-print > :not(#print-area),body:has(#print-area:not(:empty)) > :not(#print-area){display:none!important}
 }
 </style>
@@ -315,7 +316,7 @@ details.card[open] summary::after{content:"–"}
     const contact = el("div", { class: "contact" },
       el("a", { href: MESSENGER, target: "_blank", rel: "noopener", html: MSG_ICON + "Messenger" }),
       el("a", { href: INSTAGRAM, target: "_blank", rel: "noopener", html: IG_ICON + "Instagram" }));
-    const T = (h, ...items) => [el("h3", { text: h }), ...items];
+    const T = (h, ...items) => [el("h3", { text: h, class: h === "Pausing" ? "page-break" : "" }), ...items];
     const ul = (...li) => el("ul", {}, li.map(t => el("li", { text: t })));
     const terms = el("div", { class: "terms" },
       el("p", { class: "note", text: "Between Narz Angelo Alcaide (coach) and " + (c.name || "the client") + " (client)." }),
