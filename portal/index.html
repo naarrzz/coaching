@@ -94,6 +94,32 @@ details.card[open] summary::after{content:"–"}
 .signed small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
 .badge{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:2px 8px;font-size:12px;font-weight:600;margin-left:6px}
 .preview{border:2px dashed var(--line);border-radius:22px;padding:16px;margin-top:12px}
+/* Client view: one column on a phone, two columns when its box is wide (container query, so the
+   narrow preview in the coach view stays phone-style). */
+.cvwrap{container-type:inline-size}
+.cv{display:flex;flex-direction:column}
+.cv-head{order:0}
+.cv-main,.cv-side{display:contents}
+@container (min-width:820px){
+  .cv{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);column-gap:28px;align-items:start}
+  .cv-head{grid-column:1/-1}
+  .cv-main,.cv-side{display:block}
+  .cv-side{position:sticky;top:20px}
+  .cv-head h1{font-size:88px}
+}
+/* Desktop */
+@media (min-width:960px){
+  .wrap{max-width:1160px;padding:32px 40px 60px}
+  #v-login,#v-none,#v-loading{max-width:560px}
+  .coach-grid{display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:36px;align-items:start}
+  .coach-side{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow:auto;padding-bottom:20px}
+  #c-form{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;padding:22px}
+  #c-form>*{grid-column:1/-1}
+  #c-form>.half{grid-column:auto}
+  .card{padding:20px}
+  .row{padding:14px 4px}
+  .row:hover{background:var(--paper);border-radius:10px}
+}
 /* Save as PDF: the agreement is copied into #print-area, and printing shows only that.
    No class toggling, because iPhone Safari builds the PDF after window.print() returns. */
 #print-area{display:none}
@@ -157,26 +183,27 @@ details.card[open] summary::after{content:"–"}
   <section id="v-coach" class="hide">
     <p class="label">Coach</p>
     <h1 class="display" style="margin-top:10px">Clients</h1>
+    <div class="coach-grid"><div class="coach-main">
     <h2 class="label">Lahat ng clients</h2>
     <div class="card" id="c-list"><p class="note" style="margin:0">Wala pang client.</p></div>
 
     <h2 class="label" id="f-title">Add client</h2>
     <form class="card" id="c-form" autocomplete="off">
-      <label class="field"><span>Gmail ng client (pang-login niya)</span><input id="f-email" type="email" inputmode="email" required placeholder="name@gmail.com"></label>
-      <label class="field"><span>Name</span><input id="f-name" required placeholder="Jason"></label>
+      <label class="field half"><span>Gmail ng client (pang-login niya)</span><input id="f-email" type="email" inputmode="email" required placeholder="name@gmail.com"></label>
+      <label class="field half"><span>Name</span><input id="f-name" required placeholder="Jason"></label>
       <label class="field"><span>Google Sheet link</span><input id="f-sheet" type="url" placeholder="https://docs.google.com/spreadsheets/…"></label>
       <div class="field"><span>Or make a new sheet</span>
         <div class="chips" id="f-tpl"><button type="button" data-v="simple" aria-pressed="true">Simplified (Hadji)</button><button type="button" data-v="detailed">Detailed (Aaron)</button></div>
         <div class="actions" style="margin-top:10px"><button class="btn dark" type="button" id="f-mksheet">Create sheet</button></div>
         <p class="note" style="margin-top:8px">Copy ng sheet nila, blangko na, naka-set na yung name at dates, at shared na sa Gmail ng client. Save muna yung client bago gumawa.</p>
       </div>
-      <div class="field"><span>Food tracking app</span><div class="chips" id="f-nut"><button type="button" data-v="bitalyze">Bitalyze</button><button type="button" data-v="mfp">MyFitnessPal</button></div></div>
-      <div class="field"><span>Plan</span><div class="chips" id="f-plan"><button type="button" data-v="1 month">1 month</button><button type="button" data-v="3 months">3 months</button><button type="button" data-v="6 months">6 months</button></div></div>
+      <div class="field half"><span>Food tracking app</span><div class="chips" id="f-nut"><button type="button" data-v="bitalyze">Bitalyze</button><button type="button" data-v="mfp">MyFitnessPal</button></div></div>
+      <div class="field half"><span>Plan</span><div class="chips" id="f-plan"><button type="button" data-v="1 month">1 month</button><button type="button" data-v="3 months">3 months</button><button type="button" data-v="6 months">6 months</button></div></div>
       <div class="field"><span>Payment plan</span>
         <div class="chips" id="f-paypick"></div>
         <input id="f-pay" style="margin-top:10px" placeholder="Pick one above, or type (₱ and commas are added)">
       </div>
-      <label class="field"><span>Start date</span><input id="f-start" type="date"></label>
+      <label class="field half"><span>Start date</span><input id="f-start" type="date"></label>
       <div class="field"><span>Signed agreement (optional)</span>
         <input id="f-agree" type="url" placeholder="Paste a link, or upload a PDF below">
         <div class="actions" style="margin-top:10px"><label class="btn ghost" style="cursor:pointer">Upload PDF<input id="f-agree-file" type="file" accept="application/pdf" hidden></label></div>
@@ -191,8 +218,10 @@ details.card[open] summary::after{content:"–"}
       <p class="err" id="f-err"></p>
     </form>
 
+    </div><div class="coach-side">
     <h2 class="label">Preview: ito yung makikita ng client</h2>
     <div class="preview" id="c-preview"><p class="note" style="margin:0">Pumili ng client sa list.</p></div>
+    </div></div>
   </section>
 </div>
 
@@ -402,16 +431,22 @@ details.card[open] summary::after{content:"–"}
       document.createTextNode("Client agreement"),
       c.agreement && c.agreement.fullName ? el("span", { class: "badge", text: "Signed" }) : el("span", { class: "badge", text: "To sign" })), terms);
     if (!(c.agreement && c.agreement.fullName)) agreement.open = true;
-    return el("div", {},
-      el("p", { class: "label", text: "Client portal" }),
-      el("h1", { class: "display", style: "margin-top:10px", text: "Hi " + (c.name || "there") }),
-      (c.plan || c.start) ? plan : null,
-      el("h2", { class: "label", text: "Things to do" }), el("div", { class: "card" }, todo),
-      el("h2", { class: "label", text: "Your sheet" }), sheetCard,
-      el("h2", { class: "label", text: "Apps" }),
-      appCard("lyfta", el("a", { class: "open", href: LYFTA_FOLLOW, target: "_blank", rel: "noopener", text: "Follow Narz on Lyfta" })), appCard(nut), appCard(nut === "mfp" ? "bitalyze" : "mfp"), appCard("sheets"),
-      el("h2", { class: "label", text: "Client agreement" }), agreement,
-      el("h2", { class: "label", text: "Message Narz" }), contact);
+    // Blocks sit in two columns on a wide screen (main: to-do, sheet, agreement; side: apps, message).
+    // On a phone the columns melt away (display:contents) and "order" keeps the phone order.
+    const block = (o, title, ...kids) => el("div", { class: "blk", style: "order:" + o }, el("h2", { class: "label", text: title }), ...kids);
+    return el("div", { class: "cvwrap" }, el("div", { class: "cv" },
+      el("div", { class: "cv-head" },
+        el("p", { class: "label", text: "Client portal" }),
+        el("h1", { class: "display", style: "margin-top:10px", text: "Hi " + (c.name || "there") }),
+        (c.plan || c.start) ? plan : null),
+      el("div", { class: "cv-main" },
+        block(1, "Things to do", el("div", { class: "card" }, todo)),
+        block(2, "Your sheet", sheetCard),
+        block(4, "Client agreement", agreement)),
+      el("div", { class: "cv-side" },
+        block(3, "Apps", appCard("lyfta", el("a", { class: "open", href: LYFTA_FOLLOW, target: "_blank", rel: "noopener", text: "Follow Narz on Lyfta" })),
+          appCard(nut), appCard(nut === "mfp" ? "bitalyze" : "mfp"), appCard("sheets")),
+        block(5, "Message Narz", contact))));
   }
 
   // ---------- coach ----------
