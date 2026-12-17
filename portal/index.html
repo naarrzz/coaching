@@ -503,6 +503,18 @@ details.card[open] summary::after{content:"–"}
       finally { $("f-save").disabled = false; }
     };
     $("f-cancel").onclick = () => fillForm(null);
+    // Send a form POST to the Apps Script in the tab opened on tap. Carries Narz's Firebase ID token, which the script checks.
+    async function postScript(win, fields, msg) {
+      try {
+        const token = await firebase.auth().currentUser.getIdToken();
+        if (win) win.name = "coachscript";
+        const form = el("form", { method: "post", action: SHEETS_APP, target: win ? "coachscript" : "_blank", style: "display:none" });
+        Object.entries({ ...fields, token, back: location.origin + "/portal/" }).forEach(([k, v]) => {
+          const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = v; form.append(i); });
+        document.body.append(form); form.submit(); form.remove();
+        $("f-err").textContent = msg;
+      } catch (err) { if (win) win.close(); $("f-err").textContent = "Hindi masimulan: " + (err.code || err.message); }
+    }
     $("f-agree-file").onchange = e => {
       const file = e.target.files[0]; e.target.value = "";
       const c = editing && clients.find(x => x.id === editing);
@@ -512,14 +524,8 @@ details.card[open] summary::after{content:"–"}
       if (file.size > 10 * 1024 * 1024) return $("f-err").textContent = "Masyadong malaki (max 10 MB).";
       const win = window.open("", "_blank"); // open now, while the tap still counts, or iPhone blocks it
       const r = new FileReader();
-      r.onload = () => {
-        // A form POST in a new tab: the Apps Script runs as Narz with his Google login, so no fetch/CORS.
-        const form = el("form", { method: "post", action: SHEETS_APP, target: win ? win.name || (win.name = "pdfup") : "_blank", style: "display:none" });
-        Object.entries({ action: "pdf", name: c.name || c.id.split("@")[0], email: c.id, back: location.origin + "/portal/",
-          data: String(r.result).split(",")[1] }).forEach(([k, v]) => { const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = v; form.append(i); });
-        document.body.append(form); form.submit(); form.remove();
-        $("f-err").textContent = "Ina-upload sa bagong tab. Pindutin yung \"Back to portal\" doon para ma-save yung link.";
-      };
+      r.onload = () => postScript(win, { action: "pdf", name: c.name || c.id.split("@")[0], email: c.id, data: String(r.result).split(",")[1] },
+        "Ina-upload sa bagong tab. Pindutin yung \"Back to portal\" doon para ma-save yung link.");
       r.readAsDataURL(file);
     };
     $("f-mksheet").onclick = () => {
@@ -527,11 +533,9 @@ details.card[open] summary::after{content:"–"}
       if (!c) return $("f-err").textContent = "Save muna yung client, tapos piliin siya sa list bago gumawa ng sheet.";
       if (!c.start) return $("f-err").textContent = "Lagyan muna ng start date at i-save.";
       if (c.sheetUrl && !confirm("May sheet na si " + (c.name || c.id) + ". Gawa pa rin ng bago?")) return;
-      const u = new URL(SHEETS_APP);
-      Object.entries({ type: picked("f-tpl") || "simple", name: c.name || c.id.split("@")[0], email: c.id, start: c.start, plan: c.plan || "",
-        back: location.origin + "/portal/" }).forEach(([k, v]) => u.searchParams.set(k, v));
-      window.open(u.toString(), "_blank");
-      $("f-err").textContent = "Ginagawa yung sheet sa bagong tab. Pindutin yung \"Back to portal\" doon para ma-save yung link.";
+      const win = window.open("", "_blank");
+      postScript(win, { action: "sheet", type: picked("f-tpl") || "simple", name: c.name || c.id.split("@")[0], email: c.id, start: c.start, plan: c.plan || "" },
+        "Ginagawa yung sheet sa bagong tab. Pindutin yung \"Back to portal\" doon para ma-save yung link.");
     };
     $("f-unsign").onclick = async () => {
       if (!editing || !confirm("Burahin yung signature ni " + editing + "? Kailangan niyang mag-sign ulit.")) return;
